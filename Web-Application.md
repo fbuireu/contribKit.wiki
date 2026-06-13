@@ -36,7 +36,40 @@ cd web
 | `pages/404.astro`, `500.astro` | Error pages (shared `ErrorView`) |
 | `pages/legal-notice.astro`, `privacy.astro`, `terms.astro` | Static legal pages |
 
-All dynamic routes set `prerender = false`. Pages are the composition root: they instantiate infrastructure, call use cases, and pass results to components. See **[API Reference](API-Reference)**.
+All dynamic routes set `prerender = false`. Pages are the composition root: they instantiate infrastructure and use cases **once at module scope**, validate input with Zod + domain value objects, call the use case, and map any `Failure` to an HTTP response via `statusFor`/`messageFor`. No business logic lives in pages. See **[API Reference](API-Reference)**.
+
+### Input validation per route
+
+| Route | Validation |
+|-------|------------|
+| `/api/contributions` | Zod schema requires `user` (min 1), optional `year`; then `parseUsername` + `parseYear` |
+| `/user/:username.svg` | `parseUsername(params.username)`; `palette`/`shape` fall back to defaults, `background` is regex-checked (`transparent`, hex, or CSS color name) then defaulted |
+
+Unknown `palette`/`shape`/`background` values silently fall back to defaults via Zod `.catch()`, so the SVG never errors on bad options — only an invalid **username** produces a 4xx.
+
+---
+
+## Middleware
+
+`src/middleware.ts` runs on every request and does two things:
+
+1. **Rate limiting** — for `/api/*` paths, it reads the `API_RATE_LIMITER` binding and calls `limit({ key })` keyed on `CF-Connecting-IP`. Over the limit, it returns `429` with `Retry-After: 60` (still wrapped in the security headers).
+2. **Security headers** — every response is re-wrapped with a strict header set:
+
+```
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'
+  https://www.googletagmanager.com https://cdn.betterstack.com; style-src 'self'
+  'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;
+  img-src 'self' data:; connect-src 'self' https://www.google-analytics.com
+  https://analytics.google.com https://cdn.betterstack.com; frame-ancestors 'none';
+  base-uri 'self'; form-action 'self'
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+```
 
 ---
 

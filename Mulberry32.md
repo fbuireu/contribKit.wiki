@@ -31,6 +31,18 @@ export const mulberry32 = (seed: number): (() => number) => {
 
 It advances an internal state by a fixed odd increment, runs it through two `Math.imul` mixing steps, and normalizes the final `uint32` to a float in `[0, 1)`.
 
+In the source the magic numbers are named constants:
+
+| Constant | Value | Role |
+|----------|-------|------|
+| `WEYL_INCREMENT` | `0x6d2b79f5` | per-step state advance (a Weyl sequence) |
+| `FIRST_MIX_SHIFT` / `FIRST_ODD_MASK` | `15` / `1` | first `imul` mix |
+| `SECOND_MIX_SHIFT` / `SECOND_ODD_MASK` | `7` / `61` | second `imul` mix |
+| `FINAL_MIX_SHIFT` | `14` | final xorshift before normalizing |
+| `UINT32_RANGE` | `0x1_00_00_00_00` | divisor that maps the `uint32` into `[0, 1)` |
+
+Mulberry32 holds a single 32-bit state, giving a period of 2³². That's far more than enough for a few hundred placeholder cells, and the whole generator compiles to a handful of integer ops.
+
 ---
 
 ## Where it's used

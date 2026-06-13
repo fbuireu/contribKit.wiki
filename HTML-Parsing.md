@@ -4,6 +4,8 @@ Once the contributions HTML is fetched (see **[Fetching Contributions](Fetching-
 
 This is deliberately the **only** place that knows GitHub's HTML structure. If GitHub changes the markup, only these patterns need updating.
 
+> **Why regex and not a DOM parser?** The renderer runs inside a Cloudflare Worker, where there's no DOM and bundle size/cold-start matter. A handful of focused regexes over the response text is faster, dependency-free, and easy to pin to exactly the two element shapes GitHub emits.
+
 ---
 
 ## What the page contains
@@ -39,6 +41,10 @@ GitHub renders each day as a `<td>` carrying data attributes, and exposes the ex
 4. **Total** — if any counts were found, sum them; otherwise `total` is `null`.
 
 The result is `{ days, total }`, where each day is `{ date, level, count }`.
+
+### Worked example
+
+Given the markup above, the cell pass yields `{ date: "2024-01-02", level: 2, id: "…-1-2" }`, and the tooltip pass yields `{ "…-1-2" => 4 }`. Enrichment joins them by `id` into `{ date: "2024-01-02", level: 2, count: 4 }`. If GitHub omitted the tooltip, `count` would be `null` but `level` would still be `2`. `total` sums every resolved `count`.
 
 ---
 

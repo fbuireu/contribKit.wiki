@@ -33,6 +33,7 @@ ContribKit turns any public GitHub profile into a fully customizable contributio
 | **[Calendar Grid](Calendar-Grid)** | Building the deterministic 53×7 grid |
 | **[SVG Rendering](SVG-Rendering)** | Geometry, shapes, and the string renderer |
 | **[Deterministic Randomness](Mulberry32)** | The Mulberry32 PRNG used for placeholder grids |
+| **[Git Hooks](Git-Hooks)** | lefthook, commitlint, auto-scope, asset sync |
 | **[CI/CD](CI-CD)** | Path-filtered workflows, environments, releases |
 | **[Troubleshooting](Troubleshooting)** | Common issues and fixes |
 
@@ -53,12 +54,16 @@ ContribKit turns any public GitHub profile into a fully customizable contributio
 - **iOS & Android** — one Flutter codebase, platform-respecting home-screen widgets
 - **README embed** — a one-line Markdown snippet that always shows your latest calendar
 
-### Engineering
+### Engineering highlights
 
-- DDD-ish layered architecture shared by web and app (`domain` → `application` → `infrastructure`/`ui`)
-- Pure domain, validated value objects at every boundary, typed `Failure` unions — nothing throws across layers
-- Shared design tokens defined once in `shared/`, consumed by both apps
-- Per-component CI with path filters, per-PR preview deploys, semantic-release
+- **Token-free by design** — reads GitHub's public contributions page; no API key, OAuth, or PAT anywhere in the stack
+- **One architecture, two platforms** — the same DDD-ish layering (`domain` → `application` → `infrastructure`/`ui`) in TypeScript and Dart, with pure domains, validated value objects at every boundary, and typed `Failure` unions (nothing throws across layers)
+- **Edge rendering** — SVG generated as a pure string inside a Cloudflare Worker (no DOM, no canvas), so output is deterministic and cacheable
+- **Single source of truth** — palettes/shapes/usernames defined once in `shared/`, consumed by both apps and auto-synced into the Flutter bundle
+- **Fully automated delivery** — per-component CI with path filters, per-PR preview Workers, semantic-release versioning, and **automatic Google Play shipping** (signed AAB + Play release notes generated from the changelog)
+- **Hardened pipelines** — SHA-pinned actions, least-privilege permissions, zizmor workflow scanning, dependency auto-merge
+
+See **[Architecture](Architecture)**, **[CI/CD](CI-CD)**, and **[Git Hooks](Git-Hooks)** for the details.
 
 ---
 

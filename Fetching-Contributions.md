@@ -13,8 +13,16 @@ https://github.com/users/{login}/contributions
 The repository builds the URL, encoding the username and optionally scoping to a year:
 
 - With a `year`, it sets `from={year}-01-01`.
-- If the year is in the past, it also sets `to={year}-12-31`.
+- If the year is in the past, it also sets `to={year}-12-31` (the current year is left open-ended so it tracks "up to today").
 - Without a year, GitHub returns the latest rolling year.
+
+The username is always `encodeURIComponent`-escaped before being placed in the path.
+
+| Request | Resulting URL |
+|---------|---------------|
+| latest year | `.../users/torvalds/contributions` |
+| past year `2022` | `.../users/torvalds/contributions?from=2022-01-01&to=2022-12-31` |
+| current year `2026` | `.../users/torvalds/contributions?from=2026-01-01` |
 
 ---
 

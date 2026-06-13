@@ -26,7 +26,19 @@ A year doesn't start on a Sunday, so the grid starts on the **Sunday on or befor
 start = (year-01-01) shifted back by getWeekday(year-01-01) days
 ```
 
-From `start`, it walks forward exactly `SVG_GRID_CELL_COUNT` days, producing one `ContributionDay` per cell. Date math (`addDays`, `getWeekday`) is pure ISO-string arithmetic in `domain/services/dates.ts`.
+From `start`, it walks forward exactly `SVG_GRID_CELL_COUNT` days, producing one `ContributionDay` per cell. Date math is pure ISO-string arithmetic in `domain/services/dates.ts`:
+
+| Helper | Behavior |
+|--------|----------|
+| `getWeekday(iso)` | `0`–`6` (Sun–Sat) via `Date.getDay()` |
+| `addDays({ iso, days })` | shifts an ISO date by N days |
+| `toIsoDate(date)` | `YYYY-MM-DD` slice |
+
+All three construct dates at **`T12:00:00`** (local noon) rather than midnight. Anchoring at noon avoids off-by-one errors where a DST transition or timezone offset would otherwise push a midnight timestamp into the previous/next day.
+
+### Worked example
+
+`2024-01-01` is a Monday, so `getWeekday("2024-01-01") === 1`. The grid starts one day earlier, on Sunday `2023-12-31`, then walks 371 days forward to fill 53 full weeks. Days that fall outside 2024 (the trailing Sunday of 2023, the leading days of 2025) simply have no entry in the map and render as level 0.
 
 ---
 

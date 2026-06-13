@@ -22,14 +22,32 @@ ContribKit/
 ## `web/src`
 
 ```
-domain/          Pure business core (value objects, entities, services, failures)
-application/     Curried use cases + Failure → HTTP mapping
-infrastructure/  GitHub scraping, SVG renderer, logging
-ui/              Astro components, client utils, styles
-pages/           Routes + API endpoints (the composition root)
+domain/
+  value-objects/   Username, Year, ContributionLevel, Palette, ShapeKind, calendar-labels
+  entities/        ContributionDay, ContributionCalendar (types.ts)
+  repositories/    ContributionsRepository (interface only)
+  services/        calendar-grid, svg-geometry, cell-shapes, dates, SvgRenderer type
+  failures/        Failure union + constructors + isFailure
+application/
+  use-cases/       fetchContributions, renderCalendarSvg, loadInitialContributions
+  http/            failure-http (statusFor, messageFor)
+infrastructure/
+  github/          createGithubHtmlContributionsRepository (HTML scraping)
+  rendering/       svgStringRenderer
+  logging/         better-stack-logger, logServerError
+ui/
+  components/      Astro components (core/, grid/, error/, icons/, features…)
+  utils/           page-init, render/state, roving, url/cookie, mulberry, …
+  styles/          @layer-based global CSS
+pages/
+  index.astro      landing page (SSR + client interactivity)
+  api/             contributions.ts, health.ts
+  user/            [username].svg.ts
+  404.astro, 500.astro, legal-notice/privacy/terms
+middleware.ts      rate limiting + security headers
 ```
 
-See **[Architecture](Architecture)** for the role of each layer and **[Web Application](Web-Application)** for tooling.
+Most layers carry a colocated `CONTEXT.md` documenting their rules. See **[Architecture](Architecture)** and **[Web Application](Web-Application)**.
 
 ---
 
@@ -66,6 +84,19 @@ The single source of truth for data used by both apps:
 
 ---
 
+## `scripts/`
+
+Repo-wide Node scripts, invoked by Git hooks and CI:
+
+| Script | Purpose |
+|--------|---------|
+| `sync-shared-assets.mjs` | Copies `shared/*.json` → `app/assets/*.json` (`--stage` re-stages them). Exposed as `pnpm sync:assets`. |
+| `auto-scope.mjs` | Blocks a commit that touches both `app/` and `web/`, keeping per-package changelogs clean. |
+
+See **[Git Hooks](Git-Hooks)** for how these run.
+
+---
+
 ## Monorepo tooling
 
 - **Package manager:** pnpm workspaces (`pnpm-workspace.yaml`)
@@ -73,3 +104,4 @@ The single source of truth for data used by both apps:
 - **Commits:** Conventional Commits, enforced by commitlint
 - **Releases:** semantic-release per component (`web-vX.Y.Z` / `app-vX.Y.Z` tags)
 - **CI:** path-filtered workflows that only run when their component changes — see **[CI/CD](CI-CD)**
+- **Git hooks:** lefthook runs formatting, linting, and commit-message checks locally — see **[Git Hooks](Git-Hooks)**

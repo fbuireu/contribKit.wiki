@@ -1,8 +1,10 @@
 # API Reference
 
-ContribKit's web component exposes a small public API on Cloudflare Workers. All data responses are cached `public, max-age=3600, stale-while-revalidate=86400` and rate-limited per IP (100 req/min). Every response carries CSP and security headers set by the middleware.
+ContribKit's web component exposes a small public API on Cloudflare Workers. All data responses are cached `public, max-age=3600, stale-while-revalidate=86400`. Requests to `/api/*` are rate-limited per IP. Every response carries CSP and security headers set by the [middleware](https://github.com/fbuireu/ContribKit/blob/main/web/src/middleware.ts).
 
 Base URL: `https://contribkit.app`
+
+> **No authentication.** ContribKit reads only **public** GitHub data — there's no API key, token, or OAuth. Just call the endpoints.
 
 ---
 
@@ -30,11 +32,27 @@ Renders the contribution calendar for `:username` as an SVG image. Always uses t
 
 Unknown values silently fall back to the default, so the image never breaks.
 
+The username must be a valid GitHub login (alphanumeric with single hyphens, 1–39 chars). This endpoint always renders the **latest rolling year** — use `/api/contributions?year=` for historical data.
+
 ### Example
 
 ```
 GET /user/torvalds.svg?palette=dracula&shape=circle&background=%23101010
 ```
+
+```bash
+curl -s "https://contribkit.app/user/torvalds.svg?palette=nord&shape=hex" -o torvalds.svg
+```
+
+### Errors
+
+Errors return `text/plain` with the message:
+
+| Status | Meaning |
+|--------|---------|
+| `400` | invalid username |
+| `404` | GitHub has no such user (`User not found`) |
+| `502` | GitHub unreachable, or the page couldn't be parsed |
 
 ---
 
@@ -46,8 +64,12 @@ Returns the raw contribution data as JSON.
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `user` | yes | GitHub username |
-| `year` | no | Four-digit year (back to 2005). Omitted = latest rolling year |
+| `user` | yes | GitHub username (alphanumeric + single hyphens, 1–39 chars) |
+| `year` | no | Integer year in `2005 … current`. Omitted = latest rolling year |
+
+```bash
+curl -s "https://contribkit.app/api/contributions?user=torvalds&year=2023" | jq '.total'
+```
 
 ### Response
 
@@ -73,8 +95,9 @@ Errors return `{ "error": "<message>" }` with an appropriate status:
 | Status | Meaning |
 |--------|---------|
 | `400` | Missing `user`, or invalid username/year |
-| `404` | GitHub has no such user |
-| `5xx` | GitHub unreachable, or the page couldn't be parsed |
+| `404` | GitHub has no such user (`"User not found"`) |
+| `429` | Rate limit exceeded |
+| `502` | GitHub unreachable, or the page couldn't be parsed |
 
 ---
 
@@ -99,7 +122,54 @@ Returns `200` when everything is present, `503` (`"status": "misconfigured"`) ot
 
 ---
 
+---
+
+## Rate limiting
+
+`/api/*` requests pass through a Cloudflare rate limiter (the `API_RATE_LIMITER` binding), keyed on the caller's `CF-Connecting-IP`. Over the limit, the API responds:
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 60
+Content-Type: application/json
+
+{ "error": "Too many requests" }
+```
+
+The `/user/:username.svg` route is not rate-limited at the middleware level and leans on caching instead.
+
+---
+
+## Caching
+
+Data responses carry:
+
+```
+Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+```
+
+So a calendar is served from cache for an hour, then revalidated in the background for up to a day. `/api/health` is the exception (`no-store`). README image embeds are additionally cached by GitHub's Camo proxy.
+
+---
+
+## Security headers
+
+Every response (set by the middleware) includes:
+
+| Header | Value |
+|--------|-------|
+| `Content-Security-Policy` | strict `default-src 'self'` policy (allows GA + Better Stack, fonts from Google) |
+| `X-Frame-Options` | `DENY` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=()` |
+| `Cross-Origin-Opener-Policy` | `same-origin` |
+| `Cross-Origin-Resource-Policy` | `same-origin` |
+
+---
+
 ## See also
 
 - **[How It Works](How-It-Works)** — what happens behind each request
 - **[SVG Rendering](SVG-Rendering)** — how `palette`/`shape`/`background` are applied
+- **[Web Application](Web-Application)** — middleware, env vars, deploys

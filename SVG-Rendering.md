@@ -35,8 +35,9 @@ with `SVG_PAD_X/Y = 12`, `SVG_LABEL_WIDTH = 28`, `SVG_LABEL_HEIGHT = 18`. The gr
 
 ### Labels
 
-- **Month labels** are placed at the first week of each new month, but only when that week's first day falls on/before day 7 of the month (`monthLabelPositions`).
-- **Day-of-week labels** are drawn on alternating rows.
+- **Month labels** come from `MONTHS` (12 short month names generated once via `Intl.DateTimeFormat("en", { month: "short" })`). `monthLabelPositions` emits a label at the first week of each new month, but only when that week's first day falls on/before day 7 — this prevents a stray label when a month barely peeks into a column.
+- **Day-of-week labels** are `DOW = ["Mon", "Wed", "Fri"]`, drawn on alternating rows (rows 1, 3, 5) so they don't overlap.
+- Labels use `font-family: ui-monospace,monospace`; month labels are `9.5px` with `0.04em` letter-spacing, day labels `9px`. Fills are low-opacity white (`rgba(255,255,255,0.45)` / `0.35`) so they read on both light and dark backgrounds.
 
 ---
 
@@ -67,6 +68,31 @@ with `SVG_PAD_X/Y = 12`, `SVG_LABEL_WIDTH = 28`, `SVG_LABEL_HEIGHT = 18`. The gr
 6. For each week/day, emit the cell shape filled with the palette color for its level.
 
 The output is a single SVG string, returned with image and cache headers by the route — see **[API Reference](API-Reference)**.
+
+---
+
+## Colors
+
+A palette is a 5-color ramp indexed by contribution level:
+
+| Level | Ramp slot |
+|-------|-----------|
+| 0 | `none` |
+| 1 | `low` |
+| 2 | `medium` |
+| 3 | `high` |
+| 4 | `veryHigh` |
+
+`paletteByKey(key)` resolves the ramp from the shared token JSON; an unknown key falls back to `github`. Because levels are clamped to `0–4` upstream (see **[Calendar Grid](Calendar-Grid)**), the color lookup is always in range.
+
+---
+
+## Accessibility & output
+
+- The root `<svg>` carries `role="img"` and `aria-label="GitHub contribution calendar"`, so screen readers announce it as a single image rather than reading hundreds of cells.
+- A `viewBox` plus explicit `width`/`height` keeps the image crisp at any scale.
+- The background `<rect>` is emitted **only** when `background !== "transparent"`, so the default output composites cleanly onto any README theme.
+- Output is a deterministic string (no DOM, no canvas), so identical inputs produce byte-identical SVGs — ideal for caching.
 
 ---
 

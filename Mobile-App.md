@@ -30,7 +30,33 @@ app/lib/
 └── ui/              features (viewer, customizer, export, tip), widgets, theme, DI (Riverpod)
 ```
 
-The customizer mirrors the web options: palette, shape, size, and background pickers. The viewer renders the contribution grid with a stats panel.
+The customizer mirrors the web options: palette, shape, **size**, and background pickers (`palette_picker`, `shape_picker`, `size_picker`, `background_picker`). The viewer renders the contribution grid with a stats panel. State is held in `viewer_notifier` (Riverpod) over an immutable `viewer_state` (freezed).
+
+### Contribution stats
+
+`ContributionStatsService.compute(calendar)` derives a `ContributionStats` value object from the calendar — all pure, no I/O:
+
+| Stat | How it's computed |
+|------|-------------------|
+| `currentStreak` / `longestStreak` | consecutive days with `count > 0` |
+| `bestDayCount` / `bestDayDate` | the single highest-count day |
+| `totalDaysActive` | days with any contributions |
+| `weeklyAverage` | `totalContributions / weekCount` |
+| `bestMonthContributions` / `bestMonthIndex` | month with the highest summed count |
+
+### Export
+
+Three repositories implement the `ExportRepository` interface, each producing a different artifact for the system share sheet:
+
+| Repository | Output |
+|------------|--------|
+| `png_export_repository_impl` | PNG raster |
+| `svg_export_repository_impl` | SVG vector |
+| `markdown_export_repository_impl` | Markdown embed snippet |
+
+### State & dependency injection
+
+Riverpod wires everything through `ui/di/providers.dart` (code-generated `providers.g.dart`). Repositories (GitHub, assets, settings, purchases, export) are provided to use cases, which are provided to notifiers — the same inward dependency direction as the web. Persisted settings (username, palette, shape, size, background) live in `settings_repository_impl` (local persistence).
 
 ---
 
@@ -48,7 +74,19 @@ Widgets are driven by `calendar_widget_service.dart` and refreshed by a daily ba
 
 ## In-app purchases
 
-ContribKit offers an optional tip jar via RevenueCat (`revenuecat_purchase_repository.dart`), with use cases `fetch_tip_products` and `purchase_tip`. Tips are entirely optional — every feature works without them.
+ContribKit offers an optional **tip jar** via RevenueCat (`revenuecat_purchase_repository.dart`), surfaced in `ui/features/tip/tip_jar_sheet.dart`. The use cases are `fetch_tip_products` (loads the available `TipProduct`s) and `purchase_tip`. Tips are entirely optional — every feature works without them. The `development` flavor uses the RevenueCat sandbox.
+
+## Development
+
+The app is the `app/` package in the pnpm workspace, but built with Flutter:
+
+```bash
+cd app
+flutter pub get
+flutter run --flavor development --dart-define-from-file=dart-defines.json
+```
+
+Build-time config is supplied via `dart-defines.json` (dev) and `dart-defines.prod.json` (prod). Design tokens come from `app/assets/*.json`, regenerated from `shared/` with `pnpm sync:assets` — see **[Project Structure](Project-Structure)** and **[Git Hooks](Git-Hooks)**.
 
 ---
 
@@ -60,11 +98,11 @@ The app cannot import `shared/` directly (Flutter bundles only assets inside its
 
 ## Releases
 
-Built and released via `release-app.yml` with Flutter flavors:
+Built and **shipped to Google Play automatically** via `release-app.yml`. A manual dispatch picks a track (`internal` / `alpha` / `beta` / `production`); semantic-release then versions the app and, if there's something to publish, the pipeline signs and uploads a release App Bundle with `fastlane` — and even generates the Play Store release notes from `CHANGELOG.md`.
 
 | Flavor | GitHub Environment | Target |
 |--------|--------------------|--------|
 | `production` | `app-production` | Play production track |
 | `development` | `app-development` | Internal Play track + RevenueCat sandbox |
 
-Versioned with semantic-release (`app-vX.Y.Z` tags). See **[CI/CD](CI-CD)**.
+Versioned with semantic-release (`app-vX.Y.Z` tags). See **[CI/CD](CI-CD)** for the full delivery flow.
