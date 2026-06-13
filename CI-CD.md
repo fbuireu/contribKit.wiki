@@ -19,6 +19,11 @@ CI is split per component with **path filters**, so a web change never triggers 
 Jobs run gated on the checks passing first:
 
 ```mermaid
+---
+config:
+  look: handDrawn
+  theme: neutral
+---
 flowchart LR
   check["web-check (lint + test + coverage)"] --> build["web-build (build + typecheck)"]
   build --> prod["deploy-production"]

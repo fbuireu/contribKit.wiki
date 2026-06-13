@@ -2,10 +2,17 @@
 
 Both the web and mobile apps follow the same DDD-ish layered architecture. The dependency direction is strict: `domain` knows nothing about anything else; everything points inward toward it.
 
-```
-domain  ←  application  ←  infrastructure
-   ↑            ↑
-   └──────── ui / pages
+```mermaid
+---
+config:
+  look: handDrawn
+  theme: neutral
+---
+flowchart RL
+    application --> domain
+    infrastructure --> application
+    ui["ui / pages"] --> application
+    ui --> domain
 ```
 
 Each layer documents its own rules in a colocated `CONTEXT.md`.

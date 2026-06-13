@@ -2,13 +2,16 @@
 
 GitHub's contribution calendar is always a fixed **53 weeks × 7 days** grid. ContribKit builds that grid deterministically so rendering is stable regardless of which days GitHub actually returned. The logic lives in `domain/services/calendar-grid.ts`.
 
-```
-53 weeks
-┌───────────────────────────────────────────── ... ─┐
-│ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢   Sun
-│ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢   Mon
-│ ...                                                (7 rows)
-└───────────────────────────────────────────── ... ─┘
+```mermaid
+---
+config:
+  look: handDrawn
+  theme: neutral
+---
+flowchart LR
+    start["year-01-01"] --> sunday["shift back to the<br/>Sunday on/before"]
+    sunday --> walk["walk forward<br/>371 days"]
+    walk --> grid["53 weeks × 7 days<br/>= 371 cells"]
 ```
 
 `SVG_GRID_CELL_COUNT = SVG_WEEKS (53) × SVG_DAYS_PER_WEEK (7) = 371` cells.
@@ -31,10 +34,15 @@ From `start`, it walks forward exactly `SVG_GRID_CELL_COUNT` days, producing one
 
 Parsed days are first turned into a lookup map keyed by ISO date:
 
-```
-buildGridFromApi({ days, year })
-  → map: date → { level, count }
-  → buildCalendarGrid({ map, year })
+```mermaid
+---
+config:
+  look: handDrawn
+  theme: neutral
+---
+flowchart LR
+    days["buildGridFromApi<br/>({ days, year })"] --> map["map: date →<br/>{ level, count }"]
+    map --> build["buildCalendarGrid<br/>({ map, year })"]
 ```
 
 For each of the 371 positions:
