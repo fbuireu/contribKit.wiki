@@ -1,12 +1,14 @@
-### [ContribKit Wiki](Home)
+### :green_square: [ContribKit](Home)
 
-**Using ContribKit**
+**Quick Navigation**
 - [Getting Started](Getting-Started)
+- [How It Works](How-It-Works)
 - [API Reference](API-Reference)
+- [Architecture](Architecture)
+- [Project Structure](Project-Structure)
 - [Troubleshooting](Troubleshooting)
 
 **Internals**
-- [How It Works](How-It-Works)
 - [Fetching Contributions](Fetching-Contributions)
 - [HTML Parsing](HTML-Parsing)
 - [Calendar Grid](Calendar-Grid)
@@ -14,8 +16,6 @@
 - [SVG Rendering](SVG-Rendering)
 
 **Codebase**
-- [Architecture](Architecture)
-- [Project Structure](Project-Structure)
 - [Web Application](Web-Application)
 - [Mobile App](Mobile-App)
 - [CI/CD](CI-CD)
