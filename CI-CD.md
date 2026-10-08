@@ -52,11 +52,10 @@ flowchart LR
 - **rollback:** on push to `main`, runs `wrangler rollback --env production` when the deploy succeeded and `smoke` failed, so a version that does not answer stops serving rather than merely going untagged. It is a separate job because it needs the Cloudflare credentials `smoke` deliberately does without.
 - **release:** semantic-release versions the web component. It needs `deploy-production` **and** `smoke`, so a `web-v*` tag means the version is live and answering. It used to need only `web-ci`, which meant the tag, the GitHub release and the changelog entry could all be published for a version whose deploy had just failed, and `workflow_dispatch` could cut one without deploying at all; that trigger is gone from its condition for the same reason.
 
-Both deploys pass an explicit `--message` (`<sha>-<event>`, one token with no spaces) to `wrangler deploy`. Without it, wrangler
-annotates the deployment with the full commit message, and Cloudflare rejects the deploy when that message
-is very long (e.g. a large squash-merge body). The API error does not mention the message at all. The token
-is hyphenated because the three repositories that deploy share the format, and in forever-pto the OpenNext
-wrapper re-spawns wrangler through a shell that splits a message on its spaces.
+Both deploys pass an explicit `--message` (`<sha>-<event>`, one token with no spaces) to `wrangler deploy`, so a
+deployment reads as the commit it shipped. The token is hyphenated because the three repositories that deploy
+share the format, and in forever-pto the OpenNext wrapper re-spawns wrangler through a shell that splits a message
+on its spaces.
 
 Concurrency cancels in-progress runs for pull requests only.
 
@@ -127,7 +126,7 @@ flowchart TD
   sign & notes & aab --> upload["fastlane deploy → Google Play"]
 ```
 
-1. **Version:** semantic-release computes the next version from Conventional Commits, updates the changelog, tags `app-vX.Y.Z`. semantic-release itself reports whether it published, through a `successCmd` that writes `published` and `version` to the step's outputs; a `git log` grep used to decide that and silently stopped matching the day the release commit was renamed.
+1. **Version:** the job fast-forwards onto the head of `main` first, as the web release does, so a dispatch that queued behind a web release still releases instead of standing down on a stale sha; only this job holds the `release` group, so the Play upload never delays a web release. semantic-release computes the next version from Conventional Commits, updates the changelog, tags `app-vX.Y.Z`. semantic-release itself reports whether it published, through a `successCmd` that writes `published` and `version` to the step's outputs; a `git log` grep used to decide that and silently stopped matching the day the release commit was renamed.
 2. **Sign:** the upload keystore and Play service-account JSON are decoded from GitHub secrets at runtime; nothing sensitive is committed.
 3. **Release notes:** the latest `CHANGELOG.md` section is transformed into a Google Play `changelogs/<versionCode>.txt`: drop the version header, flatten subheadings, unwrap Markdown links, strip bold/commit-hashes, bulletize, drop the commit-scope prefix from each bullet (the store page already names the app), and clamp to **500 chars** (Play's limit) on whole bullets. A bullet that does not fit is dropped entirely, never cut mid-word. The notes are also echoed to the job summary and uploaded as a `play-release-notes-<version>` build artifact on the run. Play indexes changelogs by version code, so the file is named `32.txt` and not `1.3.2.txt`; every place the workflow names that release for a human (the job title, the artifact, the log line, the summary heading) says the version instead, because the version is what the store listing shows.
 4. **Build:** `flutter build appbundle --release --dart-define-from-file=dart-defines.json`, where that file is written at runtime from the RevenueCat secret. The `release` build type runs R8 (code shrinking plus resource shrinking), so the AAB Play receives is minified; only the Java/Kotlin side is affected, the Dart code being AOT-compiled already. The workflow does not run `pnpm sync:assets`, but it does regenerate the mirror: a `Sync shared assets` step copies `shared/*.json` into `assets/` immediately before the build, so the AAB always ships the current tokens even if the commit did not.
